@@ -602,6 +602,9 @@ function renderBook(){
     (picks().length?"\nPackage: "+picks().map(x=>x.name+(x.price?" ("+pkPrice(x)+(x.per?" "+x.per:"")+")":"")).join(", "):"")+(P.paid?"\nUPI transaction ID: "+(d.utr||"(will send screenshot)"):"")+(d.note?"\nNote: "+d.note:"");
   f.addEventListener("submit",e=>{
     e.preventDefault();const d=details(),link=waLink(msg(d));
+    fetch(SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({
+      formType:P.title,name:d.name,email:d.email,phone:"",topic:sel()?sel().name:(picks().map(x=>x.name).join(", ")||P.topic),extra:d.when+(d.utr?" | UTR: "+d.utr:""),message:d.note
+    })}).catch(()=>{});
     if(link)window.open(link,"_blank","noopener");
     else location.href=mailLink(d);
   });
