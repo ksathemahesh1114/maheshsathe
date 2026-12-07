@@ -46,6 +46,11 @@ nav a.talk{background:linear-gradient(135deg,var(--v),var(--v2));color:var(--v-i
 /* buttons */
 .btn{display:inline-block;font:600 .98rem var(--body);text-decoration:none;border-radius:99px;padding:14px 28px;background:linear-gradient(135deg,var(--v),var(--v2));color:var(--v-ink);border:1px solid transparent;cursor:pointer;box-shadow:0 10px 40px -12px var(--v2);transition:transform .2s}
 .btn:hover{transform:translateY(-2px)}
+  @keyframes ctaPulse{0%,100%{box-shadow:0 8px 26px -6px rgba(111,92,240,.65),0 0 0 0 rgba(155,140,255,.45)}50%{box-shadow:0 14px 36px -4px rgba(155,140,255,.95),0 0 0 7px rgba(155,140,255,0)}}
+@keyframes ctaShine{0%,58%{left:-120%}100%{left:150%}}
+.btn,nav a.talk{position:relative;overflow:hidden;animation:ctaPulse 2.8s ease-in-out infinite}
+.btn:not(.ghost)::after,nav a.talk::after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-22deg);animation:ctaShine 3.8s ease-in-out infinite;pointer-events:none}
+.btn.ghost{animation:none}
 .btn.alt{background:linear-gradient(135deg,var(--p),#FF8F7A);color:var(--p-ink);box-shadow:0 10px 40px -12px #FF8F7A}
 .btn.ghost{background:var(--glass);color:var(--ink);border-color:var(--glass-b);box-shadow:none}
 .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
@@ -373,11 +378,12 @@ footer{padding:16px 0 44px;font-size:.95rem;color:var(--muted);display:flex;flex
       <h2 style="font-size:1.4rem">Prefer to write?</h2>
       <label>Your name<input id="f-name" required autocomplete="name"></label>
       <label>Your email<input id="f-email" type="email" required autocomplete="email"></label>
+      <label>Phone / WhatsApp number<input id="f-phone" type="tel" required autocomplete="tel" placeholder="+91 98765 43210"></label>
       <label>I’m reaching out about
         <select id="f-topic"><option>Counselling conversation</option><option>Social media and branding</option><option>Collaboration</option><option>Something else</option></select></label>
       <label>Message<textarea id="f-msg" required></textarea></label>
       <button class="btn" type="submit">Send message</button>
-      <p class="note">This opens your email app with the message ready to send.</p>
+      <p id="f-status" class="note" hidden></p>
     </form>
     <div>
       <div class="card"><h3>Email</h3><p><a href="mailto:k.sathemahesh1114@gmail.com">k.sathemahesh1114@gmail.com</a></p><div id="c-extra"></div></div>
@@ -635,10 +641,34 @@ function route(){
 window.addEventListener("hashchange",route);route();
 $("menu").onclick=()=>{const o=$("nav").classList.toggle("open");$("menu").setAttribute("aria-expanded",o)};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-topic]");if(a)setPath(topicToPath[a.dataset.topic]||null)});
-$("form").addEventListener("submit",e=>{
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby8YiXvwbl42GPGAXqkvvZ7uKJaJJK9IEWEiy-UNLKtAnU5YJXtWu7BuI0CHLlA97Tw/exec";
+$("form").addEventListener("submit", async e => {
   e.preventDefault();
-  const body="Name: "+$("f-name").value+"\nEmail: "+$("f-email").value+"\n\n"+$("f-msg").value;
-  location.href="mailto:k.sathemahesh1114@gmail.com?subject="+encodeURIComponent($("f-topic").value+" – "+$("f-name").value)+"&body="+encodeURIComponent(body);
+  const btn = e.target.querySelector('button[type="submit"]');
+  const st = $("f-status");
+  btn.disabled = true; btn.textContent = "Sending...";
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        formType: "Contact Form",
+        name: $("f-name").value.trim(),
+        email: $("f-email").value.trim(),
+        phone: $("f-phone").value.trim(),
+        topic: $("f-topic").value,
+        message: $("f-msg").value.trim()
+      })
+    });
+    st.hidden = false;
+    st.textContent = "Message sent! I'll get back to you soon.";
+    e.target.reset();
+  } catch (err) {
+    st.hidden = false;
+    st.textContent = "Couldn't send right now. Please email k.sathemahesh1114@gmail.com or WhatsApp +91 80074 01774.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Send message";
+  }
 });
 </script>
 </body>
